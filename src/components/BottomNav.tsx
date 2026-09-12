@@ -26,8 +26,10 @@ export function BottomNav({ activeTab, onTabChange }: Props) {
           key={tab.id}
           className={`nav-item ${activeTab === tab.id ? 'active' : ''}`}
           onClick={() => onTabChange(tab.id)}
+          aria-label={tab.label}
+          aria-current={activeTab === tab.id ? 'page' : undefined}
         >
-          {tab.icon}
+          <span className="nav-icon">{tab.icon}</span>
           <span>{tab.label}</span>
         </button>
       ))}

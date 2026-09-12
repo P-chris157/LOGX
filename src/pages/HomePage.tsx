@@ -1,5 +1,6 @@
 import React, { useMemo } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
+import { ArrowUpRight, Check, Clock3, Dumbbell, Flame } from 'lucide-react';
 import { db } from '../db/database';
 import './HomePage.css';
 
@@ -81,7 +82,7 @@ export function HomePage({ onOpenWorkout }: HomePageProps) {
     if (completedDates.length === 0) return 0;
 
     let count = 0;
-    let cursor = new Date();
+    const cursor = new Date();
     cursor.setHours(0, 0, 0, 0);
 
     for (;;) {
@@ -121,78 +122,98 @@ export function HomePage({ onOpenWorkout }: HomePageProps) {
   return (
     <div className="home-page">
       <header className="home-header">
-        <h1 className="home-title">LOGX</h1>
-        <p className="home-date">{today}</p>
+        <div>
+          <p className="home-kicker">Training log</p>
+          <h1 className="home-title">LOGX<span>.</span></h1>
+        </div>
+        <div className="home-avatar" aria-label="Profile">C</div>
       </header>
 
+      <p className="home-date">{today}</p>
+
       <section className="hero-card">
-        <div className="hero-badge">
-          {activeWorkout ? 'Active Session' : 'Ready to Train'}
+        <div className="hero-visual" aria-hidden="true">
+          <div className="hero-ring hero-ring-one" />
+          <div className="hero-ring hero-ring-two" />
+          <Dumbbell size={42} strokeWidth={1.5} />
         </div>
 
-        <h2 className="hero-title">
-          {activeWorkout ? activeWorkout.name : 'Start your next workout'}
-        </h2>
+        <div className="hero-content">
+          <div className="hero-badge">
+            <span className="live-dot" />
+            {activeWorkout ? 'Session in progress' : 'Ready when you are'}
+          </div>
 
-        <p className="hero-subtitle">
-          {activeWorkout
-            ? 'Jump back in and keep logging where you left off.'
-            : 'Log sets fast, track progress, and stay consistent.'}
-        </p>
+          <h2 className="hero-title">
+            {activeWorkout ? activeWorkout.name : 'Make today count.'}
+          </h2>
 
-        {activeMeta && <p className="hero-meta">{activeMeta}</p>}
+          <p className="hero-subtitle">
+            {activeWorkout
+              ? 'Your session is waiting. Pick up exactly where you left off.'
+              : 'A focused workout starts with one logged set.'}
+          </p>
 
-        <button className="hero-button" onClick={onOpenWorkout}>
-          {activeWorkout ? 'Continue Workout' : 'Start Workout'}
-        </button>
+          {activeMeta && <p className="hero-meta">{activeMeta}</p>}
+
+          <button className="hero-button" onClick={onOpenWorkout}>
+            <span>{activeWorkout ? 'Continue workout' : 'Start workout'}</span>
+            <ArrowUpRight size={20} />
+          </button>
+        </div>
       </section>
 
       <section className="stats-section">
-        <h3 className="section-title">This Week</h3>
+        <div className="section-row">
+          <h3 className="section-title">This week</h3>
+          <span className="section-caption">Last 7 days</span>
+        </div>
         <div className="stats-grid two-up">
           <div className="stat-card">
-            <div className="stat-value">{weeklyStats?.workouts ?? 0}</div>
-            <div className="stat-label">Workouts</div>
+            <div className="stat-icon"><Dumbbell size={18} /></div>
+            <div className="stat-value">{weeklyStats?.workouts ?? 0}<span>sessions</span></div>
+            <div className="stat-label">Workouts logged</div>
           </div>
           <div className="stat-card">
-            <div className="stat-value">{weeklyStats?.minutes ?? 0}</div>
-            <div className="stat-label">Minutes</div>
+            <div className="stat-icon"><Clock3 size={18} /></div>
+            <div className="stat-value">{weeklyStats?.minutes ?? 0}<span>min</span></div>
+            <div className="stat-label">Time under tension</div>
           </div>
         </div>
       </section>
 
-      <section className="stats-section">
-        <h3 className="section-title">Consistency</h3>
-        <div className="stats-grid one-up">
-          <div className="stat-card streak-card">
-            <div className="stat-value">{streak ?? 0}</div>
-            <div className="stat-label">Day Streak</div>
-          </div>
+      <section className="streak-card">
+        <div className="streak-icon"><Flame size={22} /></div>
+        <div className="streak-copy">
+          <p>Current streak</p>
+          <strong>{streak ?? 0} day{streak === 1 ? '' : 's'}</strong>
         </div>
+        <div className="streak-track" aria-hidden="true"><span style={{ width: `${Math.min(100, ((streak ?? 0) / 7) * 100)}%` }} /></div>
       </section>
 
       <section className="recent-section">
         <div className="section-row">
-          <h3 className="section-title">Recent Workouts</h3>
+          <h3 className="section-title">Recent activity</h3>
         </div>
 
         {recentWorkouts && recentWorkouts.length > 0 ? (
           recentWorkouts.map(workout => (
             <div key={workout.id} className="recent-workout-card">
-              <div>
+              <div className="recent-workout-icon"><Check size={18} /></div>
+              <div className="recent-workout-copy">
                 <p className="recent-workout-title">{workout.name}</p>
                 <p className="recent-workout-date">
                   {workout.date}
                   {workout.duration ? ` • ${workout.duration}m` : ''}
                 </p>
               </div>
-              <span className="recent-workout-badge">Done</span>
+              <ArrowUpRight size={18} className="recent-workout-arrow" />
             </div>
           ))
         ) : (
           <div className="recent-empty">
-            <div className="recent-empty-icon">⌁</div>
-            <p className="recent-empty-title">No workouts yet</p>
+            <div className="recent-empty-icon"><Dumbbell size={22} /></div>
+            <p className="recent-empty-title">Your log starts here</p>
             <p className="recent-empty-subtitle">
               Start your first workout and your recent sessions will show up here.
             </p>

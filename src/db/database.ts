@@ -30,7 +30,9 @@ export const db = new FitLogDB();
 export async function initializeDatabase(): Promise<void> {
   const count = await db.exercises.count();
   if (count === 0) {
-    await db.exercises.bulkAdd(seedExercises);
+    // `initializeDatabase` may run twice under React StrictMode in development.
+    // Upserts keep the seed routine deterministic without duplicate-key errors.
+    await db.exercises.bulkPut(seedExercises);
     await seedDefaultTemplates();
   }
 }
@@ -114,5 +116,5 @@ async function seedDefaultTemplates(): Promise<void> {
     }
   ];
 
-  await db.templates.bulkAdd(templates);
+  await db.templates.bulkPut(templates);
 }
