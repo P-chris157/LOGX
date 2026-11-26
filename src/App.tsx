@@ -73,6 +73,7 @@ function App() {
   return (
     <div className="app">
       <main className="main-content">
+        <a href="/">Open LogX v2</a>
         {renderPage()}
       </main>
       <BottomNav activeTab={activeTab} onTabChange={setActiveTab} />
