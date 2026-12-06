@@ -1,5 +1,5 @@
 import React from 'react';
-import { Home, Dumbbell, LayoutGrid, History, Sparkles } from 'lucide-react';
+import { Home, Dumbbell, LayoutGrid, History } from 'lucide-react';
 import { TabType } from '../types';
 
 interface NavigationProps {
@@ -37,11 +37,6 @@ export const Navigation: React.FC<NavigationProps> = ({
       id: 'history' as TabType,
       label: 'History',
       icon: History,
-    },
-    {
-      id: 'coach' as TabType,
-      label: 'Coach',
-      icon: Sparkles,
     },
   ];
 

@@ -1,12 +1,12 @@
 # LOGX
 
-The main page runs LogX v2 with workout logging, training plans, history, and AI Coach. The original tracker is available at `/legacy.html`.
+The main page runs LogX v2 with workout logging, training plans, and history. The original tracker is available at `/legacy.html`.
 
 ## Deploy to the existing Vercel project
 
-Commit these files to the root of the existing LOGX repository and push to the production branch. Vercel builds with `npm run build` and serves the `dist` directory and the functions in `api/`. Use Node.js 22.12+ or 24.
+Commit these files to the root of the existing LOGX repository and push to the production branch. Vercel builds with `npm run build` and serves the `dist` directory. Use Node.js 22.12+ or 24.
 
-Offline coaching works by default. For live Gemini coaching, open LogX v2 **Settings** and enter your Gemini API key on each device you use. The app sends the key and relevant workout details to its server function when you request live coaching.
+After a workout, use **Copy Workout** to copy the date, workout name, and logged exercise sets.
 
 ## Move workout data
 
@@ -21,7 +21,7 @@ npm run dev
 npm run build
 ```
 
-Vite serves the frontend during local development. Use Vercel's local development server to exercise the deployed API routes.
+Vite serves the app during local development.
 
 ## Original tracker
 

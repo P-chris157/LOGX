@@ -510,7 +510,7 @@ export const ActiveWorkout: React.FC<ActiveWorkoutProps> = ({
       {restTimerEnabled && (
         <div
           id="top-rest-timer-widget"
-          className="rounded-2xl bg-[#141520] border border-theme-border p-3.5 flex items-center justify-between shadow-lg"
+          className="logx-panel sticky top-2 z-30 rounded-2xl bg-[#141520] border border-theme-border p-3.5 flex items-center justify-between shadow-lg"
         >
           <div className="flex items-center gap-3">
             <Clock className={`w-5 h-5 ${isRestRunning ? 'text-theme-light animate-pulse' : 'text-slate-400'}`} />
@@ -788,15 +788,7 @@ export const ActiveWorkout: React.FC<ActiveWorkoutProps> = ({
                   </div>
                 </div>
 
-                {/* Subtitle / Previous Note & Pale, Thin, Small Recommended Rest Chip */}
-                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pt-0.5">
-                  <p className="text-xs text-slate-400">
-                    {exPrev[0]
-                      ? `Last session: ${exPrev[0]}`
-                      : "First session. Your next visit will show today's results here."}
-                  </p>
-
-                  {/* Paler, thinner, smaller recommended rest chip */}
+                <div className="flex flex-wrap items-center gap-2 pt-0.5">
                   {(() => {
                     const restRec = getExerciseRestRecommendation(
                       exercise.name,
@@ -877,12 +869,14 @@ export const ActiveWorkout: React.FC<ActiveWorkoutProps> = ({
                 ) : (
                   <div className="p-3 rounded-2xl bg-[#171827] border border-[#26283d] flex items-center gap-2.5 text-xs text-slate-300">
                     <Target className="w-4 h-4 text-theme-accent flex-shrink-0" />
-                    <div className="text-[11px] leading-tight">
-                      <span className="font-semibold text-white">Target Bracket: {progression.minReps}–{progression.maxReps} reps.</span>
-                      <span className="text-slate-400 ml-1">
-                        Find a working weight with 1–2 reps in reserve. Hit <strong>{progression.maxReps} reps</strong> across all sets to graduate and increase weight.
-                      </span>
-                    </div>
+                    <details className="text-xs leading-tight">
+                      <summary className="cursor-pointer font-semibold text-white">
+                        Target: {progression.minReps}–{progression.maxReps} reps
+                      </summary>
+                      <p className="mt-2 text-slate-400">
+                        Find a working weight with 1–2 reps in reserve. Hit {progression.maxReps} reps across all sets before increasing weight.
+                      </p>
+                    </details>
                   </div>
                 )}
 
@@ -901,7 +895,7 @@ export const ActiveWorkout: React.FC<ActiveWorkoutProps> = ({
                       <div
                         key={set.id}
                         id={`set-row-${set.id}`}
-                        className="grid grid-cols-12 gap-2 items-center"
+                        className="grid grid-cols-12 gap-x-2 gap-y-1 items-center"
                       >
                         {/* Set Number */}
                         <div className="col-span-2 font-bold text-xs text-slate-400 pl-1">
@@ -913,6 +907,7 @@ export const ActiveWorkout: React.FC<ActiveWorkoutProps> = ({
                           <input
                             id={`set-weight-input-${set.id}`}
                             type="number"
+                            aria-label={`Set ${setIdx + 1} weight`}
                             inputMode="decimal"
                             step="any"
                             pattern="[0-9]*\.?[0-9]*"
@@ -924,7 +919,7 @@ export const ActiveWorkout: React.FC<ActiveWorkoutProps> = ({
                             autoComplete="off"
                             autoCorrect="off"
                             spellCheck={false}
-                            className={`w-full py-2 text-center font-bold text-base sm:text-sm rounded-xl border focus:outline-none transition-colors ${
+                            className={`w-full min-h-11 py-2 text-center font-bold text-base sm:text-sm rounded-xl border focus:outline-none transition-colors ${
                               set.completed
                                 ? 'bg-theme-accent-bg border-theme-border text-theme-light'
                                 : 'bg-[#191a27] border-[#292b3d] text-white focus:border-theme-accent'
@@ -937,6 +932,7 @@ export const ActiveWorkout: React.FC<ActiveWorkoutProps> = ({
                           <input
                             id={`set-reps-input-${set.id}`}
                             type="number"
+                            aria-label={`Set ${setIdx + 1} reps`}
                             inputMode="numeric"
                             pattern="[0-9]*"
                             step="1"
@@ -949,7 +945,7 @@ export const ActiveWorkout: React.FC<ActiveWorkoutProps> = ({
                             autoComplete="off"
                             autoCorrect="off"
                             spellCheck={false}
-                            className={`w-full py-2 text-center font-bold text-base sm:text-sm rounded-xl border focus:outline-none transition-colors ${
+                            className={`w-full min-h-11 py-2 text-center font-bold text-base sm:text-sm rounded-xl border focus:outline-none transition-colors ${
                               set.completed
                                 ? 'bg-theme-accent-bg border-theme-border text-theme-light'
                                 : 'bg-[#191a27] border-[#292b3d] text-white focus:border-theme-accent'
@@ -974,9 +970,9 @@ export const ActiveWorkout: React.FC<ActiveWorkoutProps> = ({
                                     ? 'Enter weight and reps to log set'
                                     : 'Tap + to log set'
                                 }
-                                className={`w-8 h-8 rounded-xl border flex items-center justify-center transition-all ${
+                                className={`min-h-11 w-full min-w-11 rounded-xl border flex items-center justify-center transition-all ${
                                   set.completed
-                                    ? 'bg-theme-accent border-theme-accent text-[#0d0a18] shadow-md hover:opacity-90'
+                                    ? 'bg-emerald-400 border-emerald-400 text-emerald-950 shadow-md hover:opacity-90'
                                     : isBlank
                                     ? 'bg-[#151624] border-[#25273b] text-slate-500 hover:border-amber-500/40 hover:text-amber-300'
                                     : 'bg-[#191a27] border-[#2d2f44] text-theme-accent hover:border-theme-accent hover:bg-[#222438] active:scale-95'
@@ -991,6 +987,9 @@ export const ActiveWorkout: React.FC<ActiveWorkoutProps> = ({
                             );
                           })()}
                         </div>
+                        {exPrev[setIdx] && (
+                          <p className="col-span-10 col-start-3 text-xs text-slate-400">Last time: {exPrev[setIdx]}</p>
+                        )}
                       </div>
                     );
                   })}

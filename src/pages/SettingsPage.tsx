@@ -1,5 +1,5 @@
 import React, { useState, useRef, useEffect } from 'react';
-import { Download, Upload, Trash2, AlertTriangle, Key, Scale, Timer, SunMoon } from 'lucide-react';
+import { Download, Upload, Trash2, AlertTriangle, Scale, Timer, SunMoon } from 'lucide-react';
 import { getSettings, saveSettings, clearSettings } from '../utils/settings';
 import { exportAllData, importData, downloadFile } from '../utils/backup';
 import { clearWorkoutData } from '../db/database';
@@ -18,8 +18,6 @@ type ConfirmState = {
 export function SettingsPage() {
   const [settings, setSettings] = useState(getSettings());
   const [message, setMessage] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
-  const [showApiKey, setShowApiKey] = useState(false);
-  const [apiKey, setApiKey] = useState(settings.openaiApiKey || '');
   const [confirmState, setConfirmState] = useState<ConfirmState>({
     open: false,
     title: '',
@@ -91,7 +89,7 @@ export function SettingsPage() {
     setConfirmState({
       open: true,
       title: 'Delete All Workout Data',
-      message: 'This will permanently delete workouts, sets, body weight entries, and AI summaries from this device.',
+      message: 'This will permanently delete workouts, sets, body weight entries from this device.',
       confirmText: 'Delete',
       onConfirm: async () => {
         try {
@@ -99,7 +97,6 @@ export function SettingsPage() {
           clearSettings();
           const reset = getSettings();
           setSettings(reset);
-          setApiKey(reset.openaiApiKey || '');
           applyTheme(reset.theme);
           setMessage({ type: 'success', text: 'All workout data deleted' });
           window.location.reload();
@@ -109,12 +106,6 @@ export function SettingsPage() {
         }
       }
     });
-  };
-
-  const handleSaveApiKey = () => {
-    updateSetting('openaiApiKey', apiKey.trim() || undefined);
-    setShowApiKey(false);
-    setMessage({ type: 'success', text: apiKey.trim() ? 'API key saved' : 'API key removed' });
   };
 
   const runConfirm = async () => {
@@ -216,19 +207,6 @@ export function SettingsPage() {
         />
       </div>
 
-      <div className="settings-section">
-        <h2>AI Features (Optional)</h2>
-        <p className="section-desc">
-          AI features require your own OpenAI API key. You will be charged by OpenAI for usage.
-        </p>
-
-        <button className="action-btn" onClick={() => setShowApiKey(true)}>
-          <Key size={20} />
-          <span>{settings.openaiApiKey ? 'Update API Key' : 'Add OpenAI API Key'}</span>
-          {settings.openaiApiKey && <span className="badge">Active</span>}
-        </button>
-      </div>
-
       <div className="settings-section danger">
         <h2>Danger Zone</h2>
 
@@ -237,28 +215,6 @@ export function SettingsPage() {
           <span>Delete All Workout Data</span>
         </button>
       </div>
-
-      {showApiKey && (
-        <div className="modal-overlay" onClick={() => setShowApiKey(false)}>
-          <div className="modal" onClick={e => e.stopPropagation()}>
-            <h3>OpenAI API Key</h3>
-            <p className="modal-desc">
-              Your key is stored locally and only used to call OpenAI directly from your browser.
-            </p>
-            <input
-              type="password"
-              placeholder="sk-..."
-              value={apiKey}
-              onChange={e => setApiKey(e.target.value)}
-              autoFocus
-            />
-            <div className="modal-actions">
-              <button onClick={() => setShowApiKey(false)} className="btn-cancel">Cancel</button>
-              <button onClick={handleSaveApiKey} className="btn-save">Save</button>
-            </div>
-          </div>
-        </div>
-      )}
 
       {confirmState.open && (
         <div className="modal-overlay" onClick={() => setConfirmState(prev => ({ ...prev, open: false }))}>

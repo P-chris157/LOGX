@@ -1,11 +1,9 @@
 import React, { useState, useEffect, useRef } from 'react';
 import {
   ActiveExercise,
-  AICritique,
   CompletedWorkout,
   ExerciseTemplate,
   MuscleCategory,
-  PrescribedNextWorkout,
   TabType,
   TrainingRoutine,
   UserSettings,
@@ -21,6 +19,7 @@ import {
   loadActiveWorkoutState,
   loadCustomExercises,
   loadSettings,
+  normalizeSettings,
   loadTrainingPlans,
   saveTrainingPlans,
   loadWorkouts,
@@ -30,7 +29,7 @@ import {
   saveSettings,
   saveWorkouts,
 } from './services/storage';
-import { generateWorkoutCritique } from './services/aiCoach';
+import { convertWeight, workoutRecords } from './services/records';
 import { applyAppTheme } from './services/theme';
 import { soundService } from './services/sound';
 import { Navigation } from './components/Navigation';
@@ -38,11 +37,10 @@ import { HomeTab } from './components/HomeTab';
 import { ActiveWorkout } from './components/ActiveWorkout';
 import { PlanTab } from './components/PlanTab';
 import { HistoryTab } from './components/HistoryTab';
-import { AICoachTab } from './components/AICoachTab';
 import { SettingsTab } from './components/SettingsTab';
 import { WorkoutSummaryModal } from './components/WorkoutSummaryModal';
 import { StartWorkoutModal } from './components/StartWorkoutModal';
-import { Dumbbell, Smartphone, BellRing, X, ArrowRight, Settings } from 'lucide-react';
+import { Dumbbell, Smartphone, BellRing, X, ArrowRight, Settings, Snowflake } from 'lucide-react';
 
 export default function App() {
   const [currentTab, setCurrentTab] = useState<TabType>('home');
@@ -73,13 +71,13 @@ export default function App() {
   const [restNotification, setRestNotification] = useState<string | null>(null);
   const prevDefaultRestSecondsRef = useRef(settings.defaultRestSeconds);
 
-  // Completion / AI Critique Modal state
+  const [newRecords, setNewRecords] = useState<ReturnType<typeof workoutRecords>>([]);
+
+  // Workout completion modal state
   const [summaryModalOpen, setSummaryModalOpen] = useState<boolean>(false);
   const [latestCompletedWorkout, setLatestCompletedWorkout] = useState<CompletedWorkout | null>(
     null
   );
-  const [latestCritique, setLatestCritique] = useState<AICritique | null>(null);
-  const [isAnalyzingCritique, setIsAnalyzingCritique] = useState<boolean>(false);
 
   // Optional Workout Naming Modal state
   const [startWorkoutModalOpen, setStartWorkoutModalOpen] = useState<boolean>(false);
@@ -292,6 +290,27 @@ export default function App() {
     setCurrentTab('workout');
   };
 
+  const repeatWorkout = (workout: CompletedWorkout) => {
+    if (isWorkoutStarted) return;
+    const id = crypto.randomUUID();
+    executeStartFreestyle(workout.title);
+    setActiveExercises(workout.exercises.flatMap((exercise, exerciseIndex) => {
+      const completed = exercise.sets.filter((set) => set.completed);
+      if (!completed.length) return [];
+      return [{
+        ...exercise,
+        id: `${id}-${exerciseIndex}`,
+        sets: completed.map((set, setIndex) => ({
+          id: `${id}-${exerciseIndex}-${setIndex}`,
+          setNumber: setIndex + 1,
+          weight: typeof set.weight === 'number' ? convertWeight(set.weight, workout.unit, settings.unit) : '',
+          reps: set.reps,
+          completed: false,
+        })),
+      }];
+    }));
+  };
+
   const executeStartRoutine = (routine: TrainingRoutine, title?: string) => {
     if (!routine) return;
     const now = Date.now();
@@ -348,63 +367,7 @@ export default function App() {
     setCurrentTab('workout');
   };
 
-  const handleStartPrescribedFreestyle = (prescription: PrescribedNextWorkout) => {
-    const now = Date.now();
-    setIsWorkoutStarted(true);
-    setWorkoutStartTime(now);
-    setWorkoutDurationSeconds(0);
-    setWorkoutTitle(prescription.recommendedSplit);
-
-    const routineExercises: ActiveExercise[] = (prescription.exercises || []).map((target, idx) => {
-      const prevMap = getPreviousExerciseReference(target.exerciseName, workoutsHistory);
-      const prevVals = getPreviousExerciseValues(target.exerciseName, workoutsHistory);
-
-      const targetWeightNum =
-        typeof target.targetWeight === 'number' ? target.targetWeight : prevVals?.weight ?? '';
-      const targetRepsNum = prevVals ? prevVals.reps : '';
-
-      const sets: WorkoutSet[] = [
-        {
-          id: `s-${idx}-0-${Date.now()}`,
-          setNumber: 1,
-          weight: targetWeightNum,
-          reps: targetRepsNum,
-          completed: false,
-          previous:
-            prevMap[0] ||
-            (prevVals ? `${prevVals.weight} ${settings.unit} x ${prevVals.reps}` : undefined),
-        },
-      ];
-
-      let resolvedEquipment = 'Barbell';
-      const nameLower = target.exerciseName.toLowerCase();
-      if (nameLower.includes('barbell')) resolvedEquipment = 'Barbell';
-      else if (nameLower.includes('dumbbell')) resolvedEquipment = 'Dumbbell';
-      else if (nameLower.includes('cable')) resolvedEquipment = 'Cable';
-      else if (nameLower.includes('machine') || nameLower.includes('press'))
-        resolvedEquipment = 'Machine';
-      else if (
-        nameLower.includes('bodyweight') ||
-        nameLower.includes('raise') ||
-        nameLower.includes('pull-up')
-      )
-        resolvedEquipment = 'Bodyweight';
-
-      return {
-        id: `ex-${idx}-${Date.now()}`,
-        exerciseId: target.exerciseName.toLowerCase().replace(/\s+/g, '-'),
-        name: target.exerciseName,
-        category: target.category as MuscleCategory,
-        equipment: resolvedEquipment,
-        sets,
-      };
-    });
-
-    setActiveExercises(routineExercises);
-    setCurrentTab('workout');
-  };
-
-  const handleFinishWorkout = async () => {
+  const handleFinishWorkout = () => {
     if (activeExercises.length === 0) return;
 
     // Safety validation: Ensure every exercise has at least one logged set and all sets are completed
@@ -432,11 +395,12 @@ export default function App() {
       });
     });
 
+    const endTime = Date.now();
     const finishedWorkout: CompletedWorkout = {
-      id: `w-${Date.now()}`,
+      id: `w-${endTime}`,
       title: workoutTitle || 'Freestyle workout',
-      startTime: Date.now() - totalSecs * 1000,
-      endTime: Date.now(),
+      startTime: workoutStartTime ?? endTime - totalSecs * 1000,
+      endTime,
       durationSeconds: totalSecs,
       durationFormatted,
       totalVolume,
@@ -445,10 +409,10 @@ export default function App() {
       exercises: activeExercises,
     };
 
-    // Open summary modal in loading state
+    // Save the workout and open its summary
     setLatestCompletedWorkout(finishedWorkout);
-    setLatestCritique(null);
-    setIsAnalyzingCritique(true);
+    setNewRecords(workoutRecords(finishedWorkout, workoutsHistory));
+    setWorkoutsHistory((previous) => [finishedWorkout, ...previous]);
     setSummaryModalOpen(true);
 
     // Reset active workout
@@ -460,24 +424,7 @@ export default function App() {
     setRestTargetTimestamp(null);
     setRestNotification(null);
     saveActiveWorkoutState(null);
-    setCurrentTab('coach');
-
-    // Trigger AI Critique generation with historical context for double progression
-    try {
-      const critique = await generateWorkoutCritique(
-        finishedWorkout,
-        settings.geminiApiKey,
-        workoutsHistory
-      );
-      finishedWorkout.critique = critique;
-      setLatestCritique(critique);
-      setWorkoutsHistory((prev) => [finishedWorkout, ...prev]);
-    } catch (err) {
-      console.error('Error analyzing workout with AI', err);
-      setWorkoutsHistory((prev) => [finishedWorkout, ...prev]);
-    } finally {
-      setIsAnalyzingCritique(false);
-    }
+    setCurrentTab('history');
   };
 
   const handleDiscardWorkout = () => {
@@ -696,11 +643,7 @@ export default function App() {
     trainingPlans?: TrainingRoutine[];
   }) => {
     if (imported.settings && typeof imported.settings === 'object') {
-      setSettings((current) => ({
-        ...DEFAULT_SETTINGS,
-        ...imported.settings,
-        geminiApiKey: imported.settings?.geminiApiKey || current.geminiApiKey,
-      }));
+      setSettings(normalizeSettings(imported.settings));
     }
     if (Array.isArray(imported.workouts)) setWorkoutsHistory(imported.workouts);
     if (Array.isArray(imported.customExercises)) setCustomExercises(imported.customExercises);
@@ -723,7 +666,7 @@ export default function App() {
   };
 
   return (
-    <div className="min-h-screen bg-[#0d0e15] text-slate-100 flex flex-col justify-between selection:bg-theme-accent/30 selection:text-theme-light">
+    <div className="logx-shell min-h-screen bg-[#0d0e15] text-slate-100 flex flex-col justify-between selection:bg-theme-accent/30 selection:text-theme-light">
       {/* Mobile Frame Container */}
       <div className="w-full max-w-md mx-auto min-h-screen flex flex-col px-4 pt-3 pb-24 relative shadow-2xl">
         {/* Top Header Bar */}
@@ -734,7 +677,7 @@ export default function App() {
             className="flex items-center gap-2.5 cursor-pointer group"
           >
             <div className="w-8 h-8 rounded-xl bg-theme-accent-bg border border-theme-border text-theme-light flex items-center justify-center shadow-md group-hover:scale-105 transition-transform">
-              <Dumbbell className="w-4 h-4" />
+              {(settings.theme === 'christmas' || settings.theme === 'lodge') ? <Snowflake className="w-4 h-4" /> : <Dumbbell className="w-4 h-4" />}
             </div>
             <h1 className="text-lg font-black tracking-tight text-white leading-none">
               Log<span className="text-theme-accent">X</span>
@@ -867,22 +810,9 @@ export default function App() {
             <HistoryTab
               workouts={workoutsHistory}
               onDeleteWorkout={handleDeleteWorkout}
+              onRepeatWorkout={repeatWorkout}
+              activeWorkout={isWorkoutStarted}
               onStartNewWorkout={handlePromptStartFreestyle}
-            />
-          )}
-
-          {currentTab === 'coach' && (
-            <AICoachTab
-              recentWorkout={workoutsHistory[0] || null}
-              settings={settings}
-              onNavigateToWorkout={() => setCurrentTab('workout')}
-              onNavigateToPlanWithRoutine={(routineId) => {
-                setSelectedPlanRoutineId(routineId);
-                setCurrentTab('plan');
-              }}
-              onStartPrescribedFreestyle={handleStartPrescribedFreestyle}
-              isAnalyzingCritique={isAnalyzingCritique}
-              pendingWorkoutTitle={isAnalyzingCritique ? latestCompletedWorkout?.title : undefined}
             />
           )}
 
@@ -919,15 +849,13 @@ export default function App() {
           onCancel={() => setStartWorkoutModalOpen(false)}
         />
 
-        {/* Workout Complete AI Summary Modal */}
+        {/* Workout completion modal */}
         {summaryModalOpen && (
           <WorkoutSummaryModal
             workout={latestCompletedWorkout}
-            critique={latestCritique}
-            isAnalyzing={isAnalyzingCritique}
+            records={newRecords}
             onClose={() => {
               setSummaryModalOpen(false);
-              setCurrentTab('coach');
             }}
             onViewHistoryTab={() => {
               setSummaryModalOpen(false);

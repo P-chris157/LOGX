@@ -1,8 +1,7 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useRef, useState } from 'react';
 import {
   Settings,
   Scale,
-  Key,
   Volume2,
   VolumeX,
   Clock,
@@ -11,13 +10,11 @@ import {
   FileCode,
   RotateCcw,
   Check,
-  Shield,
   AlertCircle,
   ChevronDown,
-  Sparkles,
 } from 'lucide-react';
 import { AppTheme, CompletedWorkout, ExerciseTemplate, TrainingRoutine, UserSettings, WeightUnit } from '../types';
-import { downloadStandaloneHTML, exportBackupJSON } from '../services/storage';
+import { downloadStandaloneHTML, exportBackupJSON, lastBackupExport, recordBackupExport } from '../services/storage';
 import { THEMES, applyAppTheme } from '../services/theme';
 
 import { readLegacyWorkouts } from '../services/legacyWorkouts';
@@ -46,32 +43,10 @@ export const SettingsTab: React.FC<SettingsTabProps> = ({
   onImportLegacyWorkouts,
   onClearAllData,
 }) => {
-  const [apiKeyInput, setApiKeyInput] = useState(settings.geminiApiKey || '');
-  const [isSaved, setIsSaved] = useState(false);
   const [showClearConfirm, setShowClearConfirm] = useState(false);
+  const [backupExportedAt, setBackupExportedAt] = useState(lastBackupExport);
   const [importStatus, setImportStatus] = useState<string | null>(null);
-  const [hasServerKey, setHasServerKey] = useState<boolean | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
-
-  useEffect(() => {
-    fetch('/api/health')
-      .then((res) => res.json())
-      .then((data) => {
-        if (typeof data.hasServerKey === 'boolean') {
-          setHasServerKey(data.hasServerKey);
-        }
-      })
-      .catch(() => {});
-  }, []);
-
-  const handleSaveApiKey = () => {
-    onUpdateSettings({
-      ...settings,
-      geminiApiKey: apiKeyInput.trim(),
-    });
-    setIsSaved(true);
-    setTimeout(() => setIsSaved(false), 2000);
-  };
 
   const handleThemeChange = (theme: AppTheme) => {
     applyAppTheme(theme);
@@ -141,7 +116,7 @@ export const SettingsTab: React.FC<SettingsTabProps> = ({
     }
   };
 
-  const themeList: AppTheme[] = ['midnight', 'electric', 'lime', 'monochrome'];
+  const themeList: AppTheme[] = ['lodge', 'christmas', 'midnight', 'electric', 'lime', 'monochrome'];
 
   return (
     <div className="space-y-4 pb-28 animate-fadeIn">
@@ -172,11 +147,13 @@ export const SettingsTab: React.FC<SettingsTabProps> = ({
             const isSelected = (settings.theme || 'midnight') === tKey;
 
             return (
-              <div
+              <button
+                type="button"
+                aria-pressed={isSelected}
                 key={tKey}
                 id={`theme-option-${tKey}`}
                 onClick={() => handleThemeChange(tKey)}
-                className={`p-3.5 rounded-2xl border flex items-center justify-between cursor-pointer transition-all ${
+                className={`w-full text-left p-3.5 rounded-2xl border flex items-center justify-between cursor-pointer transition-all ${
                   isSelected
                     ? 'bg-theme-accent-bg border-theme-border text-white shadow-sm'
                     : 'bg-[#191a27] border-[#292b3d] text-slate-300 hover:border-[#383a52]'
@@ -204,7 +181,7 @@ export const SettingsTab: React.FC<SettingsTabProps> = ({
                 ) : (
                   <div className="w-5 h-5 rounded-full border border-slate-600" />
                 )}
-              </div>
+              </button>
             );
           })}
         </div>
@@ -334,69 +311,6 @@ export const SettingsTab: React.FC<SettingsTabProps> = ({
         </div>
       </div>
 
-      {/* AI Coaching Configuration */}
-      <div className="rounded-3xl bg-[#141520] border border-[#242638] p-5 shadow-xl space-y-3.5">
-        <div className="flex items-center justify-between">
-          <h3 className="text-base font-bold text-white flex items-center gap-2">
-            <Key className="w-4 h-4 text-theme-accent" />
-            <span>Google Gemini AI</span>
-          </h3>
-          <span
-            className={`text-[10px] px-2.5 py-0.5 rounded-full font-bold uppercase tracking-wider ${
-              hasServerKey
-                ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/30'
-                : settings.geminiApiKey
-                ? 'badge-theme-accent'
-                : 'bg-slate-800 text-slate-400 border border-slate-700'
-            }`}
-          >
-            {hasServerKey ? 'Built-in Server Key' : settings.geminiApiKey ? 'Device Key Active' : 'Offline Engine'}
-          </span>
-        </div>
-
-        {/* Server Key Built-in Banner */}
-        {hasServerKey && (
-          <div className="p-3.5 rounded-2xl bg-emerald-500/10 border border-emerald-500/30 text-emerald-300 text-xs flex items-start gap-3">
-            <Sparkles className="w-4 h-4 text-emerald-400 flex-shrink-0 mt-0.5" />
-            <div className="space-y-1">
-              <div className="font-bold text-white">Built-in API Key Active for Everyone</div>
-              <p className="text-[11px] text-emerald-300/90 leading-relaxed">
-                Your backend server is already powered by a built-in Gemini API key—AI critiques and interactive coaching work out of the box!
-              </p>
-            </div>
-          </div>
-        )}
-
-        <p className="text-xs text-slate-400 leading-relaxed">
-          {hasServerKey
-            ? 'You can optionally enter a custom personal key below to override the built-in key for this device only.'
-            : 'To make Gemini AI built-in for you and all your friends automatically without entering keys here, configure GEMINI_API_KEY in the app environment variables (Settings → Secrets in AI Studio).'}
-        </p>
-
-        <div className="flex gap-2">
-          <input
-            type="password"
-            value={apiKeyInput}
-            onChange={(e) => setApiKeyInput(e.target.value)}
-            placeholder={hasServerKey ? 'Override built-in key (optional)...' : 'AIzaSy...'}
-            className="flex-1 px-3.5 py-2.5 rounded-2xl bg-[#191a27] border border-[#282a3d] text-base sm:text-xs text-white placeholder-slate-600 focus:border-theme-accent focus:outline-none font-mono"
-          />
-          <button
-            onClick={handleSaveApiKey}
-            className="px-4 py-2.5 rounded-2xl btn-theme-primary text-xs font-bold transition-colors shadow-sm"
-          >
-            {isSaved ? 'Saved' : 'Save'}
-          </button>
-        </div>
-
-        {settings.geminiApiKey && (
-          <div className="text-xs text-theme-light flex items-center gap-1.5 pt-0.5">
-            <Shield className="w-3.5 h-3.5" />
-            <span>Device-specific key stored securely in local browser storage.</span>
-          </div>
-        )}
-      </div>
-
       {/* Data Backup & Export / Import */}
       <div className="rounded-3xl bg-[#141520] border border-[#242638] p-5 shadow-xl space-y-3">
         <h3 className="text-base font-bold text-white">Data Backup & Portability</h3>
@@ -416,13 +330,17 @@ export const SettingsTab: React.FC<SettingsTabProps> = ({
         <div className="grid grid-cols-2 gap-2 pt-1">
           {/* Export JSON */}
           <button
-            onClick={() => exportBackupJSON(workouts, customExercises, settings)}
+            onClick={() => {
+              const exportedAt = exportBackupJSON(workouts, customExercises, settings);
+              recordBackupExport(exportedAt);
+              setBackupExportedAt(exportedAt);
+            }}
             className="p-3.5 rounded-2xl bg-[#191a27] hover:bg-[#202234] border border-[#282a3d] hover:border-[#383a52] text-left transition-colors"
           >
             <Download className="w-4 h-4 text-theme-accent mb-1.5" />
             <div className="text-xs font-bold text-white">Export JSON</div>
             <div className="text-[11px] text-slate-400 mt-0.5">
-              {workouts.length} workouts saved
+              {backupExportedAt ? `Last export: ${new Date(backupExportedAt).toLocaleDateString()}` : 'No backup exported yet'}
             </div>
           </button>
 

@@ -7,6 +7,7 @@ const STORAGE_KEYS = {
   CUSTOM_EXERCISES: 'logx_custom_exercises',
   SETTINGS: 'logx_user_settings',
   TRAINING_PLANS: 'logx_training_plans',
+  LAST_BACKUP: 'logx_last_backup_export',
 };
 
 export function clearStoredData(): void {
@@ -18,21 +19,35 @@ export const DEFAULT_SETTINGS: UserSettings = {
   defaultRestSeconds: 120,
   restTimerEnabled: true,
   soundEnabled: true,
-  geminiApiKey: '',
   theme: 'midnight',
   autoCollapseCompleted: true,
 };
+
+function defaultTheme(): UserSettings['theme'] {
+  const today = new Date();
+  const month = today.getMonth();
+  return month === 11 || (month === 10 && today.getDate() >= 25) ? 'christmas' : 'midnight';
+}
+
+export function normalizeSettings(saved: Partial<UserSettings>): UserSettings {
+  const { unit, defaultRestSeconds, restTimerEnabled, soundEnabled, theme, athleteName, autoCollapseCompleted } = {
+    ...DEFAULT_SETTINGS,
+    theme: defaultTheme(),
+    ...saved,
+  };
+  return { unit, defaultRestSeconds, restTimerEnabled, soundEnabled, theme, athleteName, autoCollapseCompleted };
+}
 
 export function loadSettings(): UserSettings {
   try {
     const raw = localStorage.getItem(STORAGE_KEYS.SETTINGS);
     if (raw) {
-      return { ...DEFAULT_SETTINGS, ...JSON.parse(raw) };
+      return normalizeSettings(JSON.parse(raw));
     }
   } catch (e) {
     console.warn('Error reading settings from localStorage', e);
   }
-  return DEFAULT_SETTINGS;
+  return normalizeSettings({});
 }
 
 export function saveSettings(settings: UserSettings): void {
@@ -273,8 +288,7 @@ export function getPreviousExerciseValues(
   return null;
 }
 
-// Format clean text summary strictly for external AI copy (title, date, exercise breakdown)
-export function formatWorkoutForAI(workout: CompletedWorkout): string {
+export function formatWorkoutForClipboard(workout: CompletedWorkout): string {
   const dateStr = new Date(workout.endTime).toLocaleDateString(undefined, {
     weekday: 'short',
     month: 'short',
@@ -299,54 +313,13 @@ export function formatWorkoutForAI(workout: CompletedWorkout): string {
   return text.trim();
 }
 
-// Format clean text summary for clipboard sharing
-export function formatWorkoutForSharing(workout: CompletedWorkout): string {
-  const dateStr = new Date(workout.endTime).toLocaleDateString(undefined, {
-    weekday: 'short',
-    month: 'short',
-    day: 'numeric',
-  });
-
-  let text = `⚡ LOGX WORKOUT LOG ⚡\n`;
-  text += `📅 ${dateStr} • ⏱️ ${workout.durationFormatted}\n`;
-  text += `🏋️ Volume: ${workout.totalVolume.toLocaleString()} ${workout.unit} | ${workout.completedSetsCount} sets\n`;
-  text += `━━━━━━━━━━━━━━━━━━━━━\n`;
-
-  workout.exercises.forEach((ex) => {
-    const completedSets = ex.sets.filter((s) => s.completed);
-    if (completedSets.length > 0) {
-      text += `\n▶ ${ex.name} (${ex.category})\n`;
-      completedSets.forEach((s, idx) => {
-        text += `  • Set ${idx + 1}: ${s.weight} ${workout.unit} × ${s.reps} reps\n`;
-      });
-    }
-  });
-
-  if (workout.critique) {
-    text += `\n━━━━━━━━━━━━━━━━━━━━━\n`;
-    text += `🤖 LOGX AI COACH CRITIQUE:\n`;
-    text += `"${workout.critique.headline}"\n`;
-    if (workout.critique.highlights?.length) {
-      workout.critique.highlights.forEach((h) => {
-        text += `• ${h}\n`;
-      });
-    }
-    if (workout.critique.prescribedNextWorkout?.recommendedSplit) {
-      text += `\n🎯 Prescribed Next: ${workout.critique.prescribedNextWorkout.recommendedSplit}\n`;
-    }
-  }
-
-  text += `\nTracked with LogX Gym AI`;
-  return text;
-}
-
 // Export data backup JSON
-export function exportBackupJSON(workouts: CompletedWorkout[], customExercises: ExerciseTemplate[], settings: UserSettings): void {
+export function exportBackupJSON(workouts: CompletedWorkout[], customExercises: ExerciseTemplate[], settings: UserSettings): string {
   const data = {
     app: 'LogX',
     version: '1.0',
     exportDate: new Date().toISOString(),
-    settings: { ...settings, geminiApiKey: '' },
+    settings: normalizeSettings(settings),
     trainingPlans: loadTrainingPlans(),
     customExercises,
     workouts,
@@ -361,6 +334,15 @@ export function exportBackupJSON(workouts: CompletedWorkout[], customExercises: 
   a.click();
   document.body.removeChild(a);
   URL.revokeObjectURL(url);
+  return data.exportDate;
+}
+
+export function lastBackupExport(): string | null {
+  return localStorage.getItem(STORAGE_KEYS.LAST_BACKUP);
+}
+
+export function recordBackupExport(date: string): void {
+  localStorage.setItem(STORAGE_KEYS.LAST_BACKUP, date);
 }
 
 // Generate single-file standalone HTML
@@ -370,7 +352,7 @@ export function downloadStandaloneHTML(): void {
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-  <title>LogX - Gym Workout Tracker & AI Coach</title>
+  <title>LogX - Gym Workout Tracker</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <script>
     tailwind.config = {
@@ -400,7 +382,7 @@ export function downloadStandaloneHTML(): void {
     </header>
     <div class="text-center py-8 text-slate-400">
       <p class="text-sm">Welcome to LogX Standalone Edition.</p>
-      <p class="text-xs mt-1 text-slate-500">Your full tracker is active at the live web app with interactive AI coaching, rest timer, and full history.</p>
+      <p class="text-xs mt-1 text-slate-500">Your full tracker is active at the live web app with a rest timer and workout history.</p>
     </div>
   </div>
 </body>

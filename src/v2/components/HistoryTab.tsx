@@ -7,33 +7,38 @@ import {
   Trash2,
   ChevronDown,
   ChevronUp,
-  Sparkles,
   Check,
   Dumbbell,
   ArrowUpRight,
   Copy,
 } from 'lucide-react';
+import { ExerciseProgress } from './ExerciseProgress';
 import { CompletedWorkout } from '../types';
-import { formatWorkoutForAI, copyToClipboard } from '../services/storage';
+import { formatWorkoutForClipboard, copyToClipboard } from '../services/storage';
 
 interface HistoryTabProps {
   workouts: CompletedWorkout[];
   onDeleteWorkout: (id: string) => void;
   onStartNewWorkout: () => void;
+  onRepeatWorkout: (workout: CompletedWorkout) => void;
+  activeWorkout: boolean;
 }
 
 export const HistoryTab: React.FC<HistoryTabProps> = ({
   workouts,
   onDeleteWorkout,
   onStartNewWorkout,
+  onRepeatWorkout,
+  activeWorkout,
 }) => {
   const [expandedWorkoutId, setExpandedWorkoutId] = useState<string | null>(
     workouts.length > 0 ? workouts[0].id : null
   );
+  const [progressExercise, setProgressExercise] = useState<{ workoutId: string; name: string } | null>(null);
   const [copiedId, setCopiedId] = useState<string | null>(null);
 
-  const handleCopyForAI = async (w: CompletedWorkout) => {
-    const text = formatWorkoutForAI(w);
+  const handleCopyWorkout = async (w: CompletedWorkout) => {
+    const text = formatWorkoutForClipboard(w);
     const success = await copyToClipboard(text);
     if (success) {
       setCopiedId(w.id);
@@ -149,12 +154,6 @@ export const HistoryTab: React.FC<HistoryTabProps> = ({
                       <h3 className="text-base font-bold text-white tracking-tight">
                         {workout?.title || 'Workout'}
                       </h3>
-                      {workout.critique && (
-                        <span className="text-[10px] px-2 py-0.5 rounded-full badge-theme-accent font-bold flex items-center gap-1">
-                          <Sparkles className="w-2.5 h-2.5" />
-                          <span>AI Feedback</span>
-                        </span>
-                      )}
                     </div>
                     <div className="text-xs text-slate-400 flex items-center gap-2">
                       <span>{dateFormatted}</span>
@@ -187,34 +186,6 @@ export const HistoryTab: React.FC<HistoryTabProps> = ({
                 {/* Expanded Details */}
                 {isExpanded && (
                   <div className="px-4 pb-4 pt-2 border-t border-[#222436] space-y-3 bg-[#11121c]">
-                    {/* AI Coach Critique summary banner if present */}
-                    {workout.critique && (
-                      <div className="p-3.5 rounded-2xl bg-theme-accent-bg border border-theme-border space-y-1.5">
-                        <div className="flex items-center justify-between text-xs font-bold text-theme-light">
-                          <div className="flex items-center gap-1.5">
-                            <Sparkles className="w-3.5 h-3.5" />
-                            <span>AI Performance Critique</span>
-                          </div>
-                          <span className="text-[10px] text-slate-400 font-mono">
-                            {workout.critique.source === 'gemini' ? 'Gemini 2.5' : 'Offline Rule'}
-                          </span>
-                        </div>
-                        <p className="text-xs text-slate-200 font-medium leading-relaxed">
-                          {workout.critique.headline}
-                        </p>
-                        {workout.critique.highlights && (
-                          <div className="text-[11px] text-slate-300 space-y-0.5 pt-1">
-                            {workout.critique.highlights.map((h, i) => (
-                              <div key={i} className="flex items-center gap-1.5">
-                                <span className="w-1.5 h-1.5 rounded-full bg-theme-accent" />
-                                <span>{h}</span>
-                              </div>
-                            ))}
-                          </div>
-                        )}
-                      </div>
-                    )}
-
                     {/* Exercises logged in this workout */}
                     <div className="space-y-2">
                       <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
@@ -228,7 +199,11 @@ export const HistoryTab: React.FC<HistoryTabProps> = ({
                             className="p-3 rounded-2xl bg-[#171825] border border-[#26283b] space-y-2"
                           >
                             <div className="flex items-center justify-between">
-                              <span className="text-xs font-bold text-white">{ex.name}</span>
+                              <button type="button" className="min-h-11 text-left text-sm font-bold text-theme-light underline-offset-4 hover:underline"
+                                onClick={() => setProgressExercise({ workoutId: workout.id, name: ex.name })}
+                                aria-label={`View progress for ${ex.name}`}>
+                                {ex.name}
+                              </button>
                               <span className="text-[11px] text-slate-400">
                                 {completedSets.length} sets logged
                               </span>
@@ -261,22 +236,32 @@ export const HistoryTab: React.FC<HistoryTabProps> = ({
                       })}
                     </div>
 
-                    {/* Footer Actions: Share & Delete */}
+                    {progressExercise?.workoutId === workout.id && (
+                      <ExerciseProgress name={progressExercise.name} workouts={workouts} unit={workout.unit}
+                        onClose={() => setProgressExercise(null)} />
+                    )}
+                    <button type="button" disabled={activeWorkout || !workout.exercises.some((exercise) => exercise.sets.some((set) => set.completed))}
+                      className="btn-theme-primary min-h-11 w-full rounded-xl px-3 text-sm font-bold disabled:opacity-50"
+                      onClick={() => onRepeatWorkout(workout)}>
+                      Repeat Workout
+                    </button>
+                    {activeWorkout && <p className="text-xs text-slate-400">Finish your active workout before repeating a session.</p>}
+                    {/* Footer actions */}
                     <div className="flex items-center justify-between pt-2">
                       <button
-                        onClick={() => handleCopyForAI(workout)}
+                        onClick={() => handleCopyWorkout(workout)}
                         className="py-2 px-3.5 rounded-xl bg-[#1a1b2a] hover:bg-[#23253a] border border-[#2b2e45] text-xs font-bold text-slate-300 flex items-center gap-1.5 transition-colors"
-                        title="Copy title, date, and exercise sets strictly for external AI"
+                        title="Copy workout name, date, and completed sets"
                       >
                         {copiedId === workout.id ? (
                           <>
                             <Check className="w-3.5 h-3.5 text-theme-accent" />
-                            <span className="text-theme-accent">Copied for AI!</span>
+                            <span className="text-theme-accent">Copied!</span>
                           </>
                         ) : (
                           <>
                             <Copy className="w-3.5 h-3.5 text-theme-accent" />
-                            <span>Copy for AI</span>
+                            <span>Copy Workout</span>
                           </>
                         )}
                       </button>

@@ -40,12 +40,6 @@ export interface ActiveExercise {
   sets: WorkoutSet[];
 }
 
-export interface ProgressiveOverloadItem {
-  exerciseName: string;
-  status: 'ready_to_increase' | 'hold_and_build_reps' | 'refine_form';
-  advice: string;
-}
-
 export interface ExerciseProgressionStatus {
   isGraduated: boolean;
   minReps: number;
@@ -55,38 +49,6 @@ export interface ExerciseProgressionStatus {
   weightInc: number;
   lastReps: number[];
   message: string;
-}
-
-export interface NextWorkoutExercisePrescription {
-  exerciseName: string;
-  category: MuscleCategory;
-  targetSets: number;
-  targetReps: string; // e.g. "8–10 reps"
-  targetWeight: number | string; // e.g. 95 or "Choose starting weight"
-  restDuration: string; // e.g. "2 min rest"
-  restSeconds: number;
-  doubleProgressionNote: string; // e.g. "Graduated! +5 lbs increase from 90 lbs (hit 10 reps on all sets last session)"
-}
-
-export interface PrescribedNextWorkout {
-  recommendedSplit: string;
-  splitId?: string; // e.g. 'workout-a', 'workout-b', 'workout-c'
-  targetMuscleGroups: string[];
-  recoveryHours: number;
-  recoveryAdvice: string;
-  exercises?: NextWorkoutExercisePrescription[];
-}
-
-export interface AICritique {
-  headline: string;
-  whatYouDidRight?: string[]; // Areas of accomplishment, high reps, volume wins
-  areasToImprove?: string[]; // Critiques, areas for improvement, pacing, rest adherence
-  highlights: string[]; // For backwards compatibility
-  progressiveOverloadAdvice: ProgressiveOverloadItem[];
-  prescribedNextWorkout: PrescribedNextWorkout;
-  coachNote?: string;
-  generatedAt: string;
-  source: 'gemini' | 'offline_engine';
 }
 
 export interface CompletedWorkout {
@@ -100,23 +62,21 @@ export interface CompletedWorkout {
   unit: WeightUnit;
   completedSetsCount: number;
   exercises: ActiveExercise[];
-  critique?: AICritique;
 }
 
-export type AppTheme = 'midnight' | 'electric' | 'lime' | 'monochrome';
+export type AppTheme = 'midnight' | 'electric' | 'lime' | 'monochrome' | 'christmas' | 'lodge';
 
 export interface UserSettings {
   unit: WeightUnit;
   defaultRestSeconds: number;
   restTimerEnabled: boolean;
   soundEnabled: boolean;
-  geminiApiKey: string;
   athleteName?: string;
   theme: AppTheme;
   autoCollapseCompleted?: boolean;
 }
 
-export type TabType = 'home' | 'workout' | 'plan' | 'history' | 'coach' | 'settings';
+export type TabType = 'home' | 'workout' | 'plan' | 'history' | 'settings';
 
 export interface RoutineExerciseTarget {
   name: string;

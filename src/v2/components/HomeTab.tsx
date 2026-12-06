@@ -106,7 +106,7 @@ export const HomeTab: React.FC<HomeTabProps> = ({
         </div>
 
         {/* Focused Hero Resume Card */}
-        <div className="relative overflow-hidden rounded-3xl bg-gradient-to-b from-[#181528] to-[#12131e] border border-theme-border p-6 shadow-2xl space-y-5">
+        <div className="logx-feature-card relative overflow-hidden rounded-3xl bg-gradient-to-b from-[#181528] to-[#12131e] border border-theme-border p-6 shadow-2xl space-y-5">
           {/* Subtle Background Graphic */}
           <div
             className="absolute -right-6 -bottom-6 w-48 h-48 rounded-full blur-2xl pointer-events-none opacity-25"
@@ -175,7 +175,7 @@ export const HomeTab: React.FC<HomeTabProps> = ({
       </div>
 
       {/* Hero Card: Freestyle Workout */}
-      <div className="relative overflow-hidden rounded-3xl bg-gradient-to-b from-[#181528] to-[#12131e] border border-theme-border p-5 shadow-2xl space-y-4">
+      <div className="logx-feature-card relative overflow-hidden rounded-3xl bg-gradient-to-b from-[#181528] to-[#12131e] border border-theme-border p-5 shadow-2xl space-y-4">
         {/* Subtle Background Graphic */}
         <div
           className="absolute -right-6 -bottom-6 w-48 h-48 rounded-full blur-2xl pointer-events-none opacity-20"
@@ -228,7 +228,7 @@ export const HomeTab: React.FC<HomeTabProps> = ({
       </div>
 
       {/* Routine Recommendation Card (Screenshot 2) */}
-      <div className="rounded-3xl bg-[#141520] border border-[#242638] p-5 shadow-xl space-y-4">
+      <div className="logx-panel rounded-3xl bg-[#141520] border border-[#242638] p-5 shadow-xl space-y-4">
         <div className="flex items-center justify-between">
           <span className="text-[11px] font-bold uppercase tracking-widest text-slate-400">
             NEXT UP IN ROUTINE
@@ -275,7 +275,7 @@ export const HomeTab: React.FC<HomeTabProps> = ({
       </div>
 
       {/* Weekly Progress Tracker (Screenshot 2) */}
-      <div className="rounded-3xl bg-[#141520] border border-[#242638] p-5 shadow-xl space-y-3">
+      <div className="logx-panel rounded-3xl bg-[#141520] border border-[#242638] p-5 shadow-xl space-y-3">
         <div className="flex items-center justify-between">
           <span className="text-xs font-bold uppercase tracking-wider text-slate-400">
             THIS WEEK'S MOMENTUM
@@ -312,7 +312,7 @@ export const HomeTab: React.FC<HomeTabProps> = ({
       </div>
 
       {/* Recent History Preview (Screenshot 2) */}
-      <div className="rounded-3xl bg-[#141520] border border-[#242638] p-5 shadow-xl space-y-3">
+      <div className="logx-panel rounded-3xl bg-[#141520] border border-[#242638] p-5 shadow-xl space-y-3">
         <div className="flex items-center justify-between">
           <span className="text-xs font-bold uppercase tracking-wider text-slate-400">
             RECENT WORKOUTS

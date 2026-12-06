@@ -16,6 +16,34 @@ export interface ThemeColors {
 }
 
 export const THEMES: Record<AppTheme, ThemeColors> = {
+  lodge: {
+    id: 'lodge',
+    name: 'Christmas Lodge',
+    previewColor: '#A65965',
+    dotColor: '#F5DDB6',
+    accentHex: '#F5DDB6',
+    accentLightHex: '#F5DDB6',
+    accentBgHex: '#34262B',
+    accentBorderHex: '#A65965',
+    btnBgHex: '#F5DDB6',
+    btnHoverHex: '#FFE9C6',
+    btnTextHex: '#232A20',
+    glowHex: 'rgba(245, 221, 182, 0.22)',
+  },
+  christmas: {
+    id: 'christmas',
+    name: 'Candlelight & Cranberry',
+    previewColor: '#B85E6B',
+    dotColor: '#FFD59A',
+    accentHex: '#FFD59A',
+    accentLightHex: '#FFE1B5',
+    accentBgHex: '#3A2524',
+    accentBorderHex: '#92525A',
+    btnBgHex: '#FFD59A',
+    btnHoverHex: '#FFE4BD',
+    btnTextHex: '#2B1B12',
+    glowHex: 'rgba(255, 185, 116, 0.22)',
+  },
   midnight: {
     id: 'midnight',
     name: 'Midnight purple',

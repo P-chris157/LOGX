@@ -92,3 +92,45 @@ textarea {
   touch-action: manipulation;
 }
 
+
+:is([data-theme="christmas"], [data-theme="lodge"]) .logx-shell {
+  background: radial-gradient(ellipse at 50% 0%, var(--holiday-glow), transparent 30rem), var(--holiday-background);
+}
+
+:is([data-theme="christmas"], [data-theme="lodge"]) .logx-shell header {
+  border-color: var(--holiday-border);
+}
+
+:is([data-theme="christmas"], [data-theme="lodge"]) .logx-shell :is(
+  .logx-panel, nav, [class*="bg-[#141520]"], [class*="bg-[#11121c]"]
+) {
+  background-color: var(--holiday-card);
+}
+
+:is([data-theme="christmas"], [data-theme="lodge"]) .logx-shell :is(
+  [class*="bg-[#191a27]"], [class*="bg-[#171825]"], [class*="bg-[#1d1f30]"]
+) {
+  background-color: var(--holiday-inset);
+}
+
+[data-theme="christmas"] .logx-feature-card {
+  background: linear-gradient(145deg, var(--holiday-feature), var(--holiday-card) 78%);
+}
+
+[data-theme="christmas"] {
+  --holiday-background: #17120f;
+  --holiday-card: #2a211b;
+  --holiday-inset: #33271f;
+  --holiday-feature: #432a27;
+  --holiday-glow: #65412b66;
+  --holiday-border: #b85e6b66;
+}
+
+[data-theme="lodge"] {
+  --holiday-background: #121b16;
+  --holiday-card: #212d24;
+  --holiday-inset: #28372d;
+  --holiday-feature: #354338;
+  --holiday-glow: #70504055;
+  --holiday-border: #a6596588;
+}

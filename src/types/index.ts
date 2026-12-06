@@ -65,7 +65,6 @@ export interface Settings {
   timerDuration: number;
   timerEnabled: boolean;
   theme: 'dark';
-  openaiApiKey?: string;
 }
 
 export const DEFAULT_SETTINGS: Settings = {
