@@ -134,3 +134,12 @@ textarea {
   --holiday-glow: #70504055;
   --holiday-border: #a6596588;
 }
+
+/* Keep the header and sticky workout controls below the system status bar. */
+.logx-shell {
+  padding-top: env(safe-area-inset-top, 0px);
+}
+
+#top-rest-timer-widget {
+  top: calc(env(safe-area-inset-top, 0px) + 0.5rem);
+}
